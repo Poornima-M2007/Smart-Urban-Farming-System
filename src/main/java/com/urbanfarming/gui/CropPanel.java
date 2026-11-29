@@ -15,11 +15,14 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
@@ -54,6 +57,8 @@ public class CropPanel extends JPanel {
 
     private final RoundedPanel feedbackBanner = new RoundedPanel(new BorderLayout(), 10, UiTheme.SOFT_GREEN_BG, UiTheme.BORDER_SUBTLE);
     private final JLabel feedbackLabel = new JLabel("Ready to register or select a crop to edit.");
+    private final JLabel cropPreviewImageLabel = new JLabel();
+    private final JLabel cropPreviewCaptionLabel = new JLabel("Crop Preview", SwingConstants.CENTER);
 
     private final DefaultTableModel tableModel;
     private final JTable cropTable;
@@ -77,7 +82,7 @@ public class CropPanel extends JPanel {
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
 
         String[] columns = {
-                "ID", "Name", "Variety", "Temp (C)", "Humidity (%)", "Soil Moisture (%)", "Planted", "Notes"
+                "Photo", "ID", "Name", "Variety", "Temp (C)", "Humidity (%)", "Soil Moisture (%)", "Planted", "Notes"
         };
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
@@ -87,11 +92,32 @@ public class CropPanel extends JPanel {
         };
         cropTable = new JTable(tableModel);
         UiTheme.styleTable(cropTable);
+        cropTable.setRowHeight(44);
         cropTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        cropTable.getColumnModel().getColumn(0).setMaxWidth(55);
+        cropTable.getColumnModel().getColumn(0).setMaxWidth(56);
+        cropTable.getColumnModel().getColumn(0).setMinWidth(52);
+        cropTable.getColumnModel().getColumn(0).setCellRenderer(new CropThumbnailRenderer());
+        cropTable.getColumnModel().getColumn(1).setMaxWidth(50);
         cropTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 populateFormFromSelection();
+            }
+        });
+
+        nameField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                updateCropPreviewImage(nameField.getText());
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                updateCropPreviewImage(nameField.getText());
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                updateCropPreviewImage(nameField.getText());
             }
         });
 
@@ -102,6 +128,7 @@ public class CropPanel extends JPanel {
         page.add(body, BorderLayout.CENTER);
         add(UiTheme.createPageScrollPane(page), BorderLayout.CENTER);
 
+        updateCropPreviewImage("");
         refreshData();
     }
 
@@ -149,38 +176,72 @@ public class CropPanel extends JPanel {
         JPanel groupsRow = new JPanel(new GridLayout(1, 2, 16, 12));
         groupsRow.setOpaque(false);
 
-        // Group 1: Crop Identity
-        RoundedPanel identityGroup = new RoundedPanel(new GridBagLayout(), 10, UiTheme.BG_SURFACE_ALT, UiTheme.BORDER_SUBTLE);
+        // Group 1: Crop Identity + Live Image Preview
+        RoundedPanel identityOuter = new RoundedPanel(new BorderLayout(12, 8), 10, UiTheme.BG_SURFACE_ALT, UiTheme.BORDER_SUBTLE);
+        JPanel identityFields = new JPanel(new GridBagLayout());
+        identityFields.setOpaque(false);
         GridBagConstraints g1 = new GridBagConstraints();
         g1.insets = new Insets(5, 6, 5, 8);
         g1.anchor = GridBagConstraints.WEST;
         g1.fill = GridBagConstraints.HORIZONTAL;
 
         g1.gridx = 0; g1.gridy = 0; g1.gridwidth = 2;
-        identityGroup.add(UiTheme.createSectionTitle("1. Crop Profile"), g1);
+        identityFields.add(UiTheme.createSectionTitle("1. Crop Profile"), g1);
         g1.gridwidth = 1;
 
-        addPair(identityGroup, g1, 1, "Crop Name *", nameField);
-        addPair(identityGroup, g1, 2, "Variety", varietyField);
-        addPair(identityGroup, g1, 3, "Planted (YYYY-MM-DD)", plantedDateField);
-        addPair(identityGroup, g1, 4, "Notes", notesField);
+        addPair(identityFields, g1, 1, "Crop Name *", nameField);
+        addPair(identityFields, g1, 2, "Variety", varietyField);
+        addPair(identityFields, g1, 3, "Planted (YYYY-MM-DD)", plantedDateField);
+        addPair(identityFields, g1, 4, "Notes", notesField);
+
+        JPanel previewBox = new JPanel();
+        previewBox.setOpaque(false);
+        previewBox.setLayout(new BoxLayout(previewBox, BoxLayout.Y_AXIS));
+        previewBox.setBorder(BorderFactory.createEmptyBorder(8, 4, 4, 4));
+        cropPreviewImageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        cropPreviewImageLabel.setPreferredSize(new Dimension(88, 88));
+        cropPreviewCaptionLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        cropPreviewCaptionLabel.setFont(UiTheme.FONT_CAPTION);
+        cropPreviewCaptionLabel.setForeground(UiTheme.TEXT_SECONDARY);
+        previewBox.add(cropPreviewImageLabel);
+        previewBox.add(Box.createVerticalStrut(4));
+        previewBox.add(cropPreviewCaptionLabel);
+
+        identityOuter.add(identityFields, BorderLayout.CENTER);
+        identityOuter.add(previewBox, BorderLayout.EAST);
 
         // Group 2: Optimal Environmental Thresholds
-        RoundedPanel thresholdGroup = new RoundedPanel(new GridBagLayout(), 10, UiTheme.BG_SURFACE_ALT, UiTheme.BORDER_SUBTLE);
+        RoundedPanel thresholdGroup = new RoundedPanel(new BorderLayout(8, 8), 10, UiTheme.BG_SURFACE_ALT, UiTheme.BORDER_SUBTLE);
+        JPanel thresholdFields = new JPanel(new GridBagLayout());
+        thresholdFields.setOpaque(false);
         GridBagConstraints g2 = new GridBagConstraints();
         g2.insets = new Insets(5, 6, 5, 8);
         g2.anchor = GridBagConstraints.WEST;
         g2.fill = GridBagConstraints.HORIZONTAL;
 
         g2.gridx = 0; g2.gridy = 0; g2.gridwidth = 4;
-        thresholdGroup.add(UiTheme.createSectionTitle("2. Optimal Microclimate Thresholds"), g2);
+        thresholdFields.add(UiTheme.createSectionTitle("2. Optimal Microclimate Thresholds"), g2);
         g2.gridwidth = 1;
 
-        addMinMaxRow(thresholdGroup, g2, 1, "Temperature (C)", tempMinField, tempMaxField);
-        addMinMaxRow(thresholdGroup, g2, 2, "Humidity (%)", humidityMinField, humidityMaxField);
-        addMinMaxRow(thresholdGroup, g2, 3, "Soil Moisture (%)", moistureMinField, moistureMaxField);
+        addMinMaxRow(thresholdFields, g2, 1, "Temperature (C)", tempMinField, tempMaxField);
+        addMinMaxRow(thresholdFields, g2, 2, "Humidity (%)", humidityMinField, humidityMaxField);
+        addMinMaxRow(thresholdFields, g2, 3, "Soil Moisture (%)", moistureMinField, moistureMaxField);
 
-        groupsRow.add(identityGroup);
+        // Quick-select crop visual badges for Tomato, Cabbage, Potato
+        JPanel presetsStrip = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));
+        presetsStrip.setOpaque(false);
+        JLabel presetLbl = new JLabel("Featured Crops:");
+        presetLbl.setFont(UiTheme.FONT_CAPTION);
+        presetLbl.setForeground(UiTheme.TEXT_SECONDARY);
+        presetsStrip.add(presetLbl);
+        presetsStrip.add(createCropPresetButton("Tomato", 18, 27, 55, 75, 45, 70));
+        presetsStrip.add(createCropPresetButton("Cabbage", 15, 22, 60, 80, 50, 75));
+        presetsStrip.add(createCropPresetButton("Potato", 14, 24, 55, 75, 45, 70));
+
+        thresholdGroup.add(thresholdFields, BorderLayout.CENTER);
+        thresholdGroup.add(presetsStrip, BorderLayout.SOUTH);
+
+        groupsRow.add(identityOuter);
         groupsRow.add(thresholdGroup);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 2));
@@ -431,6 +492,7 @@ public class CropPanel extends JPanel {
             if (matches) {
                 displayedCrops.add(c);
                 tableModel.addRow(new Object[]{
+                        c.getName(),
                         c.getId(),
                         c.getName(),
                         c.getVariety(),
@@ -441,6 +503,54 @@ public class CropPanel extends JPanel {
                         c.getNotes()
                 });
             }
+        }
+    }
+
+    private JButton createCropPresetButton(String cropName,
+                                           double tMin, double tMax,
+                                           double hMin, double hMax,
+                                           double mMin, double mMax) {
+        JButton btn = UiTheme.createSecondaryButton(cropName);
+        btn.setIcon(ImageAssets.getCropIcon(cropName, 20));
+        btn.setIconTextGap(6);
+        btn.setPreferredSize(new Dimension(112, 30));
+        btn.setToolTipText("Fill recommended thresholds for " + cropName);
+        btn.addActionListener(e -> {
+            selectedCropId = null;
+            cropTable.clearSelection();
+            nameField.setText(cropName);
+            tempMinField.setText(String.valueOf(tMin));
+            tempMaxField.setText(String.valueOf(tMax));
+            humidityMinField.setText(String.valueOf(hMin));
+            humidityMaxField.setText(String.valueOf(hMax));
+            moistureMinField.setText(String.valueOf(mMin));
+            moistureMaxField.setText(String.valueOf(mMax));
+            setFeedback("Loaded recommended profile for " + cropName + ".", false);
+        });
+        return btn;
+    }
+
+    private void updateCropPreviewImage(String cropName) {
+        cropPreviewImageLabel.setIcon(ImageAssets.getCropIcon(cropName, 84));
+        if (cropName == null || cropName.isBlank()) {
+            cropPreviewCaptionLabel.setText("Crop Preview");
+        } else {
+            cropPreviewCaptionLabel.setText(cropName.trim());
+        }
+    }
+
+    private static class CropThumbnailRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                                                       boolean isSelected, boolean hasFocus,
+                                                       int row, int column) {
+            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, "", isSelected, hasFocus, row, column);
+            lbl.setHorizontalAlignment(CENTER);
+            lbl.setIcon(ImageAssets.getCropIcon(value != null ? value.toString() : "", 34));
+            if (!isSelected) {
+                lbl.setBackground(row % 2 == 0 ? Color.WHITE : UiTheme.BG_SURFACE_ALT);
+            }
+            return lbl;
         }
     }
 

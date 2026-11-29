@@ -54,7 +54,7 @@ public class DashboardPanel extends JPanel {
     private final StatCard totalCropsCard = new StatCard("REGISTERED CROPS", UiTheme.PRIMARY_GREEN, UiIcons.Kind.CROP);
     private final StatCard totalReadingsCard = new StatCard("SENSOR READINGS", new Color(14, 116, 144), UiIcons.Kind.MONITORING);
     private final StatCard activeAlertsCard = new StatCard("ACTIVE ALERTS", new Color(217, 119, 6), UiIcons.Kind.ALERTS);
-    private final StatCard waterUsedCard = new StatCard("WATER CONSUMPTION", new Color(2, 132, 199), UiIcons.Kind.WATER);
+    private final StatCard waterUsedCard = new StatCard("WATER CONSUMPTION", new Color(2, 132, 199), UiIcons.Kind.IRRIGATION);
 
     private final StatCard avgTempCard = new StatCard("TEMPERATURE SUMMARY", new Color(234, 88, 12), UiIcons.Kind.THERMOMETER);
     private final StatCard avgHumidityCard = new StatCard("HUMIDITY SUMMARY", new Color(14, 165, 233), UiIcons.Kind.HUMIDITY);
@@ -164,25 +164,31 @@ public class DashboardPanel extends JPanel {
     }
 
     private JPanel buildHeaderCard() {
-        RoundedPanel header = new RoundedPanel(new BorderLayout(12, 8), 14, Color.WHITE, UiTheme.BORDER_SUBTLE);
+        BannerHeaderPanel header = new BannerHeaderPanel(new BorderLayout(16, 10));
 
         JPanel titleBox = new JPanel();
         titleBox.setOpaque(false);
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
 
+        JLabel eyebrow = new JLabel("ROOFTOP GREENHOUSE & MICROCLIMATE TELEMETRY");
+        eyebrow.setFont(UiTheme.FONT_CAPTION);
+        eyebrow.setForeground(UiTheme.SIDEBAR_MUTED);
+
         JLabel title = new JLabel("Smart Urban Farming & Microclimate Dashboard");
-        title.setFont(UiTheme.FONT_TITLE);
-        title.setForeground(UiTheme.TEXT_PRIMARY);
+        title.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 22));
+        title.setForeground(Color.WHITE);
 
-        JLabel subtitle = new JLabel("Live telemetry across registered urban crop zones, irrigation consumption, and active alerts");
+        JLabel subtitle = new JLabel("Real-time monitoring across urban crop beds, irrigation demand, and threshold alerts");
         subtitle.setFont(UiTheme.FONT_BODY);
-        subtitle.setForeground(UiTheme.TEXT_SECONDARY);
+        subtitle.setForeground(new Color(220, 244, 231));
 
+        titleBox.add(eyebrow);
+        titleBox.add(Box.createVerticalStrut(4));
         titleBox.add(title);
-        titleBox.add(Box.createVerticalStrut(3));
+        titleBox.add(Box.createVerticalStrut(4));
         titleBox.add(subtitle);
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
         actions.setOpaque(false);
 
         JButton addCropBtn = UiTheme.createSecondaryButton("Manage Crops");

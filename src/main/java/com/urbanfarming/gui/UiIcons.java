@@ -23,7 +23,9 @@ public final class UiIcons {
         HUMIDITY,
         MOISTURE,
         LIGHT,
-        WATER
+        WATER,
+        IRRIGATION,
+        REPORT
     }
 
     private UiIcons() {
@@ -146,6 +148,19 @@ public final class UiIcons {
                     g2.drawLine(cx, s - 3, cx, s - 1);
                     g2.drawLine(1, cy, 3, cy);
                     g2.drawLine(s - 3, cy, s - 1, cy);
+                }
+                case IRRIGATION -> {
+                    g2.drawLine(2, (int) (s * 0.28), s - 2, (int) (s * 0.28));
+                    g2.drawLine(s / 2, (int) (s * 0.14), s / 2, (int) (s * 0.28));
+                    g2.drawLine((int) (s * 0.28), (int) (s * 0.45), (int) (s * 0.20), (int) (s * 0.85));
+                    g2.drawLine(s / 2, (int) (s * 0.45), s / 2, (int) (s * 0.88));
+                    g2.drawLine((int) (s * 0.72), (int) (s * 0.45), (int) (s * 0.80), (int) (s * 0.85));
+                }
+                case REPORT -> {
+                    g2.drawRoundRect(2, 1, s - 4, s - 2, 2, 2);
+                    g2.drawLine(5, (int) (s * 0.35), s - 5, (int) (s * 0.35));
+                    g2.drawLine(5, (int) (s * 0.56), s - 5, (int) (s * 0.56));
+                    g2.drawLine(5, (int) (s * 0.76), (int) (s * 0.65), (int) (s * 0.76));
                 }
             }
             g2.dispose();

@@ -135,7 +135,10 @@ public class AlertsReportsPanel extends JPanel {
         alertTableCard.setMinimumSize(new Dimension(320, 210));
         JPanel alertHeader = new JPanel(new BorderLayout());
         alertHeader.setOpaque(false);
-        alertHeader.add(UiTheme.createSectionTitle("Microclimate & System Alerts"), BorderLayout.WEST);
+        JLabel alertSectionTitle = UiTheme.createSectionTitle("Microclimate & System Alerts");
+        alertSectionTitle.setIcon(UiIcons.of(UiIcons.Kind.ALERTS, 16, UiTheme.WARNING_FG));
+        alertSectionTitle.setIconTextGap(8);
+        alertHeader.add(alertSectionTitle, BorderLayout.WEST);
         alertCountSummaryLabel.setFont(UiTheme.FONT_BODY_BOLD);
         alertCountSummaryLabel.setForeground(UiTheme.TEXT_SECONDARY);
         alertHeader.add(alertCountSummaryLabel, BorderLayout.EAST);
@@ -236,7 +239,10 @@ public class AlertsReportsPanel extends JPanel {
 
         JPanel topBar = new JPanel(new BorderLayout(10, 4));
         topBar.setOpaque(false);
-        topBar.add(UiTheme.createSectionTitle("Farm Report Preview & Export"), BorderLayout.WEST);
+        JLabel reportSectionTitle = UiTheme.createSectionTitle("Farm Report Preview & Export");
+        reportSectionTitle.setIcon(UiIcons.of(UiIcons.Kind.REPORT, 16, UiTheme.PRIMARY_GREEN));
+        reportSectionTitle.setIconTextGap(8);
+        topBar.add(reportSectionTitle, BorderLayout.WEST);
 
         JPanel exportControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         exportControls.setOpaque(false);

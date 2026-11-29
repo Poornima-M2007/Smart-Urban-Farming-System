@@ -56,6 +56,7 @@ public class MonitoringPanel extends JPanel {
     private final Runnable onDataChanged;
 
     private final JComboBox<Crop> cropCombo = new JComboBox<>();
+    private final JLabel activeCropImageLabel = new JLabel();
     private final JTextField tempField = new JTextField("23.5", 6);
     private final JTextField humidityField = new JTextField("62.0", 6);
     private final JTextField moistureField = new JTextField("48.0", 6);
@@ -108,7 +109,9 @@ public class MonitoringPanel extends JPanel {
         telemetryRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 118));
 
         recommendationBanner.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
-        recommendationBanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+        recommendationBanner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 54));
+        recommendationLabel.setIcon(UiIcons.badge(UiIcons.Kind.IRRIGATION, 16, UiTheme.PRIMARY_GREEN, UiTheme.SOFT_GREEN_BG));
+        recommendationLabel.setIconTextGap(10);
         recommendationLabel.setFont(UiTheme.FONT_BODY_BOLD);
         recommendationLabel.setForeground(UiTheme.PRIMARY_GREEN);
         recommendationBanner.add(recommendationLabel, BorderLayout.CENTER);
@@ -192,12 +195,14 @@ public class MonitoringPanel extends JPanel {
 
         JPanel rightControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
         rightControls.setOpaque(false);
+        activeCropImageLabel.setPreferredSize(new Dimension(36, 36));
         JLabel cropLabel = new JLabel("Active Crop:");
         cropLabel.setFont(UiTheme.FONT_BODY_BOLD);
         cropLabel.setForeground(UiTheme.TEXT_PRIMARY);
         JButton refreshBtn = UiTheme.createSecondaryButton("Refresh");
         refreshBtn.addActionListener(e -> refreshTables());
 
+        rightControls.add(activeCropImageLabel);
         rightControls.add(cropLabel);
         rightControls.add(cropCombo);
         rightControls.add(refreshBtn);
@@ -259,7 +264,10 @@ public class MonitoringPanel extends JPanel {
         sensorCard.add(sensorButtons, BorderLayout.SOUTH);
 
         RoundedPanel irrigationCard = new RoundedPanel(new BorderLayout(8, 10));
-        irrigationCard.add(UiTheme.createSectionTitle("Irrigation Actions"), BorderLayout.NORTH);
+        JLabel irrHeader = UiTheme.createSectionTitle("Irrigation Actions");
+        irrHeader.setIcon(UiIcons.of(UiIcons.Kind.IRRIGATION, 16, UiTheme.PRIMARY_GREEN));
+        irrHeader.setIconTextGap(8);
+        irrigationCard.add(irrHeader, BorderLayout.NORTH);
 
         JPanel irrGrid = new JPanel(new GridBagLayout());
         irrGrid.setOpaque(false);
@@ -491,6 +499,7 @@ public class MonitoringPanel extends JPanel {
     private void updateSelectedCropTelemetry() {
         Crop selected = (Crop) cropCombo.getSelectedItem();
         if (selected == null) {
+            activeCropImageLabel.setIcon(ImageAssets.getCropIcon("", 34));
             tempCard.updateMetric("--", "Select or register a crop");
             humidityCard.updateMetric("--", "Select or register a crop");
             moistureCard.updateMetric("--", "Select or register a crop");
@@ -499,6 +508,7 @@ public class MonitoringPanel extends JPanel {
             updateRecommendationBanner(null, List.of());
             return;
         }
+        activeCropImageLabel.setIcon(ImageAssets.getCropIcon(selected.getName(), 34));
         try {
             List<SensorReading> cropReadings = monitoringService.getReadingsForCrop(selected.getId());
             chartPanel.setReadings(selected.toString(), cropReadings);
@@ -549,12 +559,14 @@ public class MonitoringPanel extends JPanel {
         if (pending.isPresent()) {
             IrrigationRecord rec = pending.get();
             recommendationBanner.setCardColors(UiTheme.WARNING_BG, new Color(245, 158, 11));
+            recommendationLabel.setIcon(UiIcons.badge(UiIcons.Kind.IRRIGATION, 16, UiTheme.WARNING_FG, Color.WHITE));
             recommendationLabel.setForeground(UiTheme.WARNING_FG);
             recommendationLabel.setText(String.format(
                     "Irrigation Recommended for %s: %.2f L via %s — %s",
                     crop.getName(), rec.getWaterAmountLiters(), rec.getMethod(), rec.getNotes()));
         } else {
             recommendationBanner.setCardColors(UiTheme.SOFT_GREEN_BG, UiTheme.BORDER_SUBTLE);
+            recommendationLabel.setIcon(UiIcons.badge(UiIcons.Kind.IRRIGATION, 16, UiTheme.PRIMARY_GREEN, Color.WHITE));
             recommendationLabel.setForeground(UiTheme.PRIMARY_GREEN);
             recommendationLabel.setText("No pending irrigation needed for " + crop.getName() + ".");
         }
